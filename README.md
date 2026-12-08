@@ -94,7 +94,7 @@ curl -X POST http://localhost:8787/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 ```
 
-`npm run typecheck` and `npm run check` (tool schemas against the guide) run before every deploy. The worker is
+`npm run typecheck` checks types, `npm run check` checks the tool schemas against the guide. The worker is
 stateless: each call goes to the AgenticJobs REST API at `API_BASE_URL`. To deploy under your own domain, change
 `routes` in `wrangler.toml`.
 
