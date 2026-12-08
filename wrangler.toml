@@ -1,0 +1,39 @@
+name = "agenticjobs-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-05-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Public, read-only — no auth needed.
+# MCP via path-routing on api.agenticjobs.dev — the apex SSL cert covers
+# *.api.agenticjobs.dev and the new subdomain provisioning was getting stuck
+# on this zone's Advanced Certificate Manager. Path is cleaner anyway: one
+# subdomain for both REST + MCP, one cert, one ingress hostname to remember.
+# Three patterns to cover every shape an MCP client might use:
+#   /mcp        — exact, no query
+#   /mcp/*      — sub-paths like /mcp/sse or /mcp/healthz
+#   /mcp?…      — CF's route engine evaluates query in match, so we need an
+#                 explicit wildcard or POST /mcp?cb=… leaks to the API worker
+routes = [
+  { pattern = "api.agenticjobs.dev/mcp/*", zone_name = "agenticjobs.dev" },
+  { pattern = "api.agenticjobs.dev/mcp*",  zone_name = "agenticjobs.dev" },
+  { pattern = "api.agenticjobs.dev/mcp",   zone_name = "agenticjobs.dev" },
+]
+
+# Per-IP rate limiter. MCP gets a slightly higher budget than the REST API
+# because an agent run typically chains 2-4 calls (initialize, tools/list,
+# search_jobs, maybe get_job) per user prompt, and we don't want to break
+# legit chains. Still well below scrape-mirror territory.
+# The limit below is stated to agents in the guide, as RATE_LIMIT_PER_MIN in
+# src/guide.ts. Change one and change the other, or the guide starts lying.
+[[unsafe.bindings]]
+name = "MCP_RATE"
+type = "ratelimit"
+namespace_id = "2001"
+simple = { limit = 40, period = 60 }
+
+[vars]
+# The upstream REST API the MCP server delegates to.
+API_BASE_URL = "https://api.agenticjobs.dev"
+
+[observability]
+enabled = true
